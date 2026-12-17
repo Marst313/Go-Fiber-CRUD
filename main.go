@@ -76,7 +76,23 @@ func main() {
 func getTodos(ctx fiber.Ctx) error {
 	var todos []Todo
 
-	cursor, err := collection.Find(context.Background(), bson.M{})
+	opts := options.Find()
+	orderBy := ctx.Query("orderBy", "_id")
+
+	switch ctx.Query("sortBy") {
+	case "":
+
+	case "asc":
+		opts.SetSort(bson.D{{Key: orderBy, Value: 1}})
+
+	case "desc":
+		opts.SetSort(bson.D{{Key: orderBy, Value: -1}})
+
+	default:
+		return ctx.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Sort By can only be asc or desc"})
+	}
+
+	cursor, err := collection.Find(context.Background(), bson.M{}, opts)
 
 	if err != nil {
 		return err
